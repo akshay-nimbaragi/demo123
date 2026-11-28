@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f6">
+  <title>Aquawatch — Lake &amp; water quality monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  {% if page in ('login', 'register') %}
+  <main class="auth-shell">
+    <section class="auth-visual">
+      <a class="brand brand-light" href="{{ url_for('index') }}"><span class="brand-mark">a</span><span>Aquawatch</span></a>
+      <div class="visual-copy">
+        <span class="eyebrow eyebrow-light"><span class="live-dot"></span> COMMUNITY WATER WATCH</span>
+        <h1>Better lakes<br>start with <em>all of us.</em></h1>
+        <p>Notice something in the water? Share a photo, make it visible, and help your community keep local lakes healthier.</p>
+        <div class="visual-caption"><span class="caption-line"></span> Every observation brings us closer to cleaner water.</div>
+      </div>
+      <div class="auth-watermark">AQUA<span>WATCH</span></div>
+      <div class="visual-orb orb-one"></div><div class="visual-orb orb-two"></div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-panel-inner">
+        <a class="brand brand-mobile" href="{{ url_for('index') }}"><span class="brand-mark">a</span><span>Aquawatch</span></a>
+        <div class="form-heading">
+          <span class="eyebrow">{{ 'YOUR COMMUNITY, YOUR LAKE' if page == 'login' else 'JOIN THE COMMUNITY' }}</span>
+          <h2>{{ 'Welcome back.' if page == 'login' else 'Make a difference.' }}</h2>
+          <p>{{ 'Sign in to continue your water watch.' if page == 'login' else 'Create an account to start sharing observations.' }}</p>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% endwith %}
+        <form class="auth-form" method="post" action="{{ url_for('index') if page == 'login' else url_for('register') }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          {% if page == 'register' %}
+          <label for="name">Your name</label>
+          <input id="name" name="name" type="text" autocomplete="name" placeholder="e.g. Maya Chen" maxlength="80" required>
+          {% endif %}
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="{{ 'current-password' if page == 'login' else 'new-password' }}" placeholder="{{ 'Enter your password' if page == 'login' else 'At least 10 characters' }}" minlength="{{ 1 if page == 'login' else 10 }}" required>
+          <button class="button button-primary button-wide" type="submit">{{ 'Sign in' if page == 'login' else 'Create account' }} <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="form-switch">{{ 'New to Aquawatch?' if page == 'login' else 'Already have an account?' }} <a href="{{ url_for('register') if page == 'login' else url_for('index') }}">{{ 'Create an account' if page == 'login' else 'Sign in' }}</a></p>
+        <p class="auth-footnote"><span class="shield-icon">✓</span> Your reports are only visible to you and water-watch administrators.</p>
+      </div>
+    </section>
+  </main>
+  {% else %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('admin_dashboard') if page == 'admin' else url_for('dashboard') }}"><span class="brand-mark">a</span><span>Aquawatch</span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav">
+        {% if page == 'admin' %}
+        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-link" href="#reports"><span class="nav-icon">⌁</span> Water reports <span class="nav-count">{{ stats.new }}</span></a>
+        <a class="nav-link" href="#users"><span class="nav-icon">♧</span> Community</a>
+        {% else %}
+        <a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span> My dashboard</a>
+        <a class="nav-link" href="#report-form"><span class="nav-icon">＋</span> Share an observation</a>
+        <a class="nav-link" href="#my-reports"><span class="nav-icon">⌁</span> My water reports</a>
+        {% endif %}
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-icon">✳</span><p><strong>Small signs matter.</strong><br>One photo can help protect a whole shoreline.</p></div>
+        <div class="profile-row"><div class="avatar">{{ current_user.name[:1]|upper }}</div><div class="profile-copy"><strong>{{ current_user.name }}</strong><span>{{ 'Administrator' if current_user.role == 'admin' else 'Community member' }}</span></div><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="icon-button logout-button" type="submit" title="Sign out" aria-label="Sign out">↗</button></form></div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumb"><span>Aquawatch</span><span class="crumb-slash">/</span><strong>{{ 'Admin overview' if page == 'admin' else 'My dashboard' }}</strong></div><div class="topbar-right"><span class="top-status"><span class="live-dot"></span> Monitoring together</span><span class="top-avatar">{{ current_user.name[:1]|upper }}</span></div></header>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="dashboard-flashes">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}<button type="button" class="flash-close" aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      {% if page == 'admin' %}
+      <div class="page-wrap" id="overview">
+        <div class="page-title-row"><div><span class="eyebrow">AQUAWATCH / ADMINISTRATION</span><h1>Good morning, {{ current_user.name.split(' ')[0] }} <span class="wave">✳</span></h1><p>Keep an eye on incoming observations and the community around them.</p></div><span class="admin-chip"><span class="admin-chip-dot"></span> Admin workspace</span></div>
+        <section class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total observations</span><span class="stat-icon blue">⌁</span></div><strong>{{ stats.reports }}</strong><div class="stat-caption">All community reports</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Needs attention</span><span class="stat-icon amber">◷</span></div><strong>{{ stats.new }}</strong><div class="stat-caption">Awaiting first review</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Community members</span><span class="stat-icon green">♧</span></div><strong>{{ stats.users }}</strong><div class="stat-caption">Registered water watchers</div></article>
+        </section>
+        <section class="section-block" id="reports">
+          <div class="section-heading"><div><span class="eyebrow">INCOMING FROM THE SHORELINE</span><h2>Water reports <span class="heading-count">{{ reports|length }}</span></h2></div></div>
+          {% if reports %}
+          <div class="report-list admin-list">
+            {% for report in reports %}
+            <article class="report-card admin-report">
+              <button class="report-image-button" type="button" data-image="{{ url_for('uploaded_image', filename=report.image_filename) }}" data-location="{{ report.location }}" aria-label="View photo for {{ report.location }}"><img class="report-image" src="{{ url_for('uploaded_image', filename=report.image_filename) }}" alt="Water observation at {{ report.location }}"></button>
+              <div class="report-body"><div class="report-meta"><span class="status status-{{ report.status|lower }}">{{ report.status }}</span><span class="report-date">{{ report.created_at[:10] }}</span></div><h3>{{ report.location }}</h3><div class="report-tags"><span class="observation-tag">{{ report.observation }}</span><span>by {{ report.reporter_name }}</span></div>{% if report.notes %}<p class="report-notes">{{ report.notes }}</p>{% endif %}
+                <form class="review-form" method="post" action="{{ url_for('review_report', report_id=report.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><label class="sr-only" for="status-{{ report.id }}">Report status</label><select id="status-{{ report.id }}" name="status"><option {{ 'selected' if report.status == 'New' else '' }}>New</option><option {{ 'selected' if report.status == 'Reviewing' else '' }}>Reviewing</option><option {{ 'selected' if report.status == 'Resolved' else '' }}>Resolved</option></select><label class="sr-only" for="note-{{ report.id }}">Administrator review note</label><input id="note-{{ report.id }}" name="admin_note" value="{{ report.admin_note }}" maxlength="1000" placeholder="Add a note for the reporter"><button class="button button-small button-dark" type="submit">Save review</button></form>
+              </div>
+              <form class="delete-form" method="post" action="{{ url_for('delete_report', report_id=report.id) }}" data-confirm="Delete this report and its photo?"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" aria-label="Delete report">×</button></form>
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}<div class="empty-state"><span class="empty-icon">⌁</span><h3>No observations yet</h3><p>Community reports will show up here.</p></div>{% endif %}
+        </section>
+        <section class="section-block users-section" id="users">
+          <div class="section-heading"><div><span class="eyebrow">YOUR WATER-WATCH COMMUNITY</span><h2>Community members <span class="heading-count">{{ users|length }}</span></h2></div></div>
+          {% if users %}
+          <div class="table-wrap"><table class="user-table"><thead><tr><th>MEMBER</th><th>REPORTS</th><th>JOINED</th><th>ACCOUNT</th><th></th></tr></thead><tbody>
+          {% for member in users %}<tr><td><div class="member-cell"><span class="avatar avatar-small">{{ member.name[:1]|upper }}</span><span><strong>{{ member.name }}</strong><small>{{ member.email }}</small></span></div></td><td>{{ member.report_count }}</td><td>{{ member.created_at[:10] }}</td><td><span class="status {{ 'status-resolved' if member.active else 'status-new' }}">{{ 'Active' if member.active else 'Paused' }}</span></td><td><div class="user-actions"><form method="post" action="{{ url_for('toggle_user', user_id=member.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">{{ 'Pause' if member.active else 'Reactivate' }}</button></form><form method="post" action="{{ url_for('delete_user', user_id=member.id) }}" data-confirm="Delete this member and all of their reports?"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-button danger-text" type="submit">Delete</button></form></div></td></tr>{% endfor %}
+          </tbody></table></div>
+          {% else %}<div class="empty-state compact-empty"><h3>No members yet</h3><p>Newly registered members will appear here.</p></div>{% endif %}
+        </section>
+      </div>
+      {% else %}
+      <div class="page-wrap user-page">
+        <div class="page-title-row"><div><span class="eyebrow">YOUR LOCAL WATER WATCH</span><h1>Good to see you, {{ current_user.name.split(' ')[0] }} <span class="wave">✳</span></h1><p>Share what you notice. Your photo helps make local water concerns visible.</p></div><a class="button button-primary" href="#report-form">＋ New observation</a></div>
+        <div class="community-banner"><div class="banner-icon">✳</div><div><strong>Every observation adds to the picture.</strong><span>Upload a photo and tell us what you noticed. An administrator will review your report.</span></div><span class="banner-decoration">WATER<br>MATTERS</span></div>
+        <section class="section-block report-section" id="report-form">
+          <div class="section-heading"><div><span class="eyebrow">ADD TO THE WATCH</span><h2>Share an observation</h2><p class="section-subtitle">A clear photo and approximate location are a great place to start.</p></div></div>
+          <form class="report-form" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="form-row"><div class="field"><label for="location">Lake or location <span>*</span></label><input id="location" name="location" type="text" placeholder="e.g. North shore, Lake Willow" maxlength="120" required></div>
+              <div class="field"><label for="observation">What did you notice? <span>*</span></label><select id="observation" name="observation" required><option value="" disabled selected>Select an observation</option><option>Floating litter</option><option>Algae or surface growth</option><option>Oil sheen</option><option>Unusual water color</option><option>Other concern</option></select></div></div>
+            <div class="field"><label for="image">Photo of the water <span>*</span></label><label class="upload-zone" for="image"><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required><span class="upload-symbol">↑</span><span class="upload-title" data-upload-label>Choose a photo or drag it here</span><span class="upload-hint">JPG, PNG or WebP · up to 8 MB</span><img class="upload-preview" alt="Selected water photo preview" hidden></label><span class="field-hint">Photos are resized and only visible to you and administrators.</span></div>
+            <div class="field"><label for="notes">Anything else to share <span class="optional">(optional)</span></label><textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="A little more context can help with review — when you noticed it, how widespread it looked, or anything else."></textarea></div>
+            <div class="form-actions"><span class="form-hint"><span class="required-star">*</span> Required fields</span><button class="button button-primary" type="submit">Submit observation <span aria-hidden="true">↗</span></button></div>
+          </form>
+        </section>
+        <section class="section-block" id="my-reports">
+          <div class="section-heading"><div><span class="eyebrow">YOUR CONTRIBUTIONS</span><h2>My water reports <span class="heading-count">{{ reports|length }}</span></h2></div></div>
+          {% if reports %}
+          <div class="report-list">
+            {% for report in reports %}<article class="report-card">
+              <button class="report-image-button" type="button" data-image="{{ url_for('uploaded_image', filename=report.image_filename) }}" data-location="{{ report.location }}" aria-label="View photo for {{ report.location }}"><img class="report-image" src="{{ url_for('uploaded_image', filename=report.image_filename) }}" alt="Your water observation at {{ report.location }}"></button>
+              <div class="report-body"><div class="report-meta"><span class="status status-{{ report.status|lower }}">{{ report.status }}</span><span class="report-date">{{ report.created_at[:10] }}</span></div><h3>{{ report.location }}</h3><div class="report-tags"><span class="observation-tag">{{ report.observation }}</span></div>{% if report.notes %}<p class="report-notes">{{ report.notes }}</p>{% endif %}{% if report.admin_note %}<div class="admin-feedback"><span>REVIEWER NOTE</span><p>{{ report.admin_note }}</p></div>{% endif %}</div>
+            </article>{% endfor %}
+          </div>
+          {% else %}<div class="empty-state"><span class="empty-icon">⌁</span><h3>Your observations will live here</h3><p>When you share your first photo, you can follow its review status here.</p><a class="text-link" href="#report-form">Share your first observation ↗</a></div>{% endif %}
+        </section>
+      </div>
+      {% endif %}
+      <footer class="footer"><span>© {{ current_year }} Aquawatch</span><span>Look closer. Care together.</span></footer>
+    </main>
+  </div>
+  <dialog class="image-dialog" aria-label="Water report photo"><button class="dialog-close" type="button" aria-label="Close photo">×</button><img alt=""><p></p></dialog>
+  {% endif %}
+</body>
+</html>
